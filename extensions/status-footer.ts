@@ -209,6 +209,11 @@ export function formatModelName(
 	return showProvider && provider ? `${provider}/${name}` : name;
 }
 
+/** Drop a leading vendor word (`claude-`, `gpt-`) for narrow footers; keeps the rest of the name. */
+export function stripModelVendorPrefix(name: string): string {
+	return name.replace(/^(?:claude|gpt)-(?=.)/i, "");
+}
+
 const DEFAULT_CWD_MAX_WIDTH = 36;
 
 export function parseCwdMaxWidth(raw: string | undefined): number {
@@ -322,6 +327,16 @@ export function layoutFooter(
 		}
 		return measuredWidth - width;
 	};
+	const shortenAlternatives = (name: SegmentName) => {
+		const item = items.find((item) => item.name === name);
+		if (!item) return;
+		for (const alternative of item.alternatives ?? []) {
+			if (overflow() <= 0) break;
+			if (visibleWidth(alternative) < visibleWidth(item.text)) item.text = alternative;
+		}
+	};
+	// The model prefix is the first compression: it stays hidden while anything else is shortened.
+	shortenAlternatives("model");
 	const progress = items.find((item) => item.name === "progress");
 	if (progress && overflow() > 0) {
 		const currentWidth = visibleWidth(progress.text);
@@ -336,14 +351,7 @@ export function layoutFooter(
 		separator = joiner(Math.min(spacing, 1));
 		updateBadges();
 	}
-	for (const name of ["cwd", "context", "thinking", "model"] as const) {
-		const item = items.find((item) => item.name === name);
-		if (!item) continue;
-		for (const alternative of item.alternatives ?? []) {
-			if (overflow() <= 0) break;
-			if (visibleWidth(alternative) < visibleWidth(item.text)) item.text = alternative;
-		}
-	}
+	for (const name of ["cwd", "context", "thinking"] as const) shortenAlternatives(name);
 	// Optional metrics yield whole, never leaving a misleading partial number.
 	for (const name of ["tokens", "cost", "cache_hit_ratio"] as const) {
 		if (overflow() <= 0) break;
@@ -370,10 +378,10 @@ export function layoutFooter(
 	}
 	// Whole-badge overflow can free more space than needed. Use that space rather
 	// than leaving unnecessarily compact context, paths, or progress on screen.
-	for (const name of ["model", "context", "thinking", "cwd", "progress"] as const) {
+	const restore = (name: SegmentName) => {
 		const item = items.find((item) => item.name === name);
 		const original = segments.find((segment) => segment.name === name);
-		if (!item?.text || !original) continue;
+		if (!item?.text || !original) return;
 		const budget = visibleWidth(item.text) - overflow();
 		if (name === "progress") {
 			item.text = truncateToWidth(original.text, Math.max(0, budget), "…");
@@ -382,7 +390,15 @@ export function layoutFooter(
 				.find((text) => visibleWidth(text) <= budget);
 			if (preferred !== undefined) item.text = preferred;
 		}
-	}
+	};
+	for (const name of ["context", "thinking", "cwd", "progress"] as const) restore(name);
+	// The model prefix returns last, and only once nothing else is shortened and spacing is roomy again.
+	const anyShortened = ["cwd", "context", "thinking", "progress"].some((name) => {
+		const item = items.find((item) => item.name === name);
+		const original = segments.find((segment) => segment.name === name);
+		return Boolean(item && original && item.text !== original.text);
+	});
+	if (!anyShortened && separator === joiner(spacing)) restore("model");
 	// A terminal narrower than thinking + context cannot show every core value.
 	return overflow() <= 0 ? measuredLine : truncateToWidth(measuredLine, width, "…");
 }
@@ -2791,10 +2807,17 @@ export default function (pi: ExtensionAPI) {
 						? usage.percent !== null ? `${usage.percent.toFixed(1)}%` : "—%"
 						: "—";
 					const shortThinking = thinkingLevel === "medium" ? "med" : thinkingLevel === "minimal" ? "min" : thinkingLevel;
+					// Narrowing order: provider prefix first, then the vendor prefix.
+					const plainModelName = formatModelName(ctx.model);
+					const shortModelName = stripModelVendorPrefix(plainModelName);
+					const modelAlternatives = [
+						...(showProvider ? [theme.fg("accent", plainModelName)] : []),
+						...(shortModelName !== plainModelName ? [theme.fg("accent", shortModelName)] : []),
+					];
 					const renderers: Record<SegmentName, Omit<FooterSegment, "name">> = {
 						model: {
 							text: theme.fg("accent", modelName),
-							alternatives: showProvider ? [theme.fg("accent", formatModelName(ctx.model))] : [],
+							alternatives: modelAlternatives,
 						},
 						thinking: {
 							text: theme.fg(thinkingColor(thinkingLevel), thinkingLevel),

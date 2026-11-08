@@ -41,7 +41,7 @@ The footer adapts to terminal width without extra configuration:
 
 - **Model, thinking level, and context percentage take priority.**
 - Separators have two spaces on each side by default, for a roomier display. Change the glyph and spacing in `/bar` → `Separator` and `Separator spacing`.
-- Progress text shrinks first. If space is still tight, separator padding reduces to one space per side before compacting content. CWD then compacts from its preferred path to `parent/project`, then `project`; context window size is omitted when needed. An enabled provider prefix can yield before the model name is clipped.
+- The first compression hides the model's provider prefix (if shown) and then its `claude-` or `gpt-` vendor prefix (for example `opus-4-7`). Progress text shrinks next. If space is still tight, separator padding reduces to one space per side before compacting content. CWD compacts from its preferred path to `parent/project`, then `project`; context window size and thinking level are shortened after that, and context window size is omitted when needed.
 - Optional token totals, cost, and cache-hit ratio yield whole under width pressure, before overflowing extension badges. Numeric metrics are never shown partially.
 - Extension badges stay in their published order. Badges that cannot fit are hidden whole, with `+N` showing how many are behind the overflow. Open `/bar badges` to inspect their text and visibility by key.
 - On very narrow terminals, progress and CWD yield to core information. If even the core cannot fit, the model name is truncated first. At extreme widths, not every value or overflow count can remain visible.
@@ -150,7 +150,7 @@ anthropic/claude-opus-4.7   # direct provider, enabled
 openrouter/claude-opus-4.7  # routed provider, enabled
 ```
 
-The prefix uses the actual model provider, not a namespace embedded in the model ID. It stays inside the model segment: hiding `model` hides both. Under width pressure, the prefix yields before clipping the model name and returns when space is available.
+The prefix uses the actual model provider, not a namespace embedded in the model ID. It stays inside the model segment: hiding `model` hides both. Under width pressure, the provider prefix yields first, then a leading `claude-` or `gpt-` (other vendors keep theirs). The prefix is hidden as soon as anything else in the footer is compressed, and it returns only when the full footer fits again.
 
 ### Show cache, cost, and token metrics
 
