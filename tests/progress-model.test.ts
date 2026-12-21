@@ -240,6 +240,18 @@ test("invalid saved preferences are ignored; provider and nested model IDs are r
 	assert.equal(preference(), "openrouter/anthropic/claude-haiku-4.5");
 });
 
+test("progress is hidden by default and makes no model requests", async (t) => {
+	const h = harness();
+	t.after(() => h.shutdown());
+	await h.start();
+	await h.emit("before_agent_start", { prompt: "Do some work" });
+	await h.emit("tool_result", { toolName: "bash", toolCallId: "1", content: [{ type: "text", text: "ok" }], isError: false });
+	await h.emit("message_end", { message: { role: "assistant", content: [{ type: "text", text: "Done" }], stopReason: "stop" } });
+	for (let attempt = 0; attempt < 5; attempt++) await nextTick();
+	assert.deepEqual(h.authRequests, [], "no model auth or request without the progress segment");
+	assert.doesNotMatch(h.render(), /Do some work/);
+});
+
 test("Progress model sits directly below Progress update, whether progress is shown or hidden", async (t) => {
 	for (const enabled of [true, false]) {
 		writeJson(config, { segments: enabled ? ["model", "progress"] : ["model"], progressModel: OPENAI });
@@ -458,12 +470,13 @@ test("changing models cancels old-provider jobs and uses the new model without r
 		for (const request of pending) request.finish("Reviewing cleanup");
 		unregisterApiProviders(SOURCE);
 	});
+	writeJson(config, { segments: ["model", "progress"], progressModel: ANTHROPIC });
 	await h.start();
 	await h.emit("before_agent_start", { prompt: "Old provider task" });
 	await waitFor(() => pending.length === 1);
 	assert.equal(pending[0].model, ANTHROPIC);
 	// The picker can see a disk edit that the running engine has not loaded yet.
-	writeJson(config, { progressModel: OPENAI });
+	writeJson(config, { segments: ["model", "progress"], progressModel: OPENAI });
 	await choose(h, "gpt");
 	assert.equal(pending[0].signal?.aborted, true);
 	pending[0].finish("Reviewing old provider task");

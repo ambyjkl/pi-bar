@@ -3,7 +3,7 @@
 [![npm version](https://img.shields.io/npm/v/pi-bar.svg)](https://www.npmjs.com/package/pi-bar)
 [![npm downloads](https://img.shields.io/npm/dm/pi-bar.svg)](https://www.npmjs.com/package/pi-bar)
 
-**Never accidentally run Opus on a typo again.** pi-bar keeps your model, thinking level, context pressure, a live progress update, and any extension statuses visible in pi's footer.
+**Never accidentally run Opus on a typo again.** pi-bar keeps your model, thinking level, context pressure, and any extension statuses visible (plus an optional live progress update) in pi's footer.
 
 ```text
 claude-opus-4.7  ❯  med  ❯  2.6% / 1.0M  ❯  Reviewing package structure  ❯  Plan active  ❯  Queue: 2
@@ -18,7 +18,7 @@ claude-opus-4.7  ❯  med  ❯  2.6% / 1.0M  ❯  Reviewing package structure  �
 - **See the active model at a glance** — catch accidental model switches before an expensive or sensitive task starts.
 - **Track thinking level in place** — immediately notice when you are using the wrong reasoning setting.
 - **Watch context pressure early** — context usage turns green, yellow, then red as you approach the limit. Context usage is cached across redraws and resizes, refreshed when the session/branch or model changes, and never queried while the context segment is hidden.
-- **Follow what pi is doing** — a one-line progress update keeps the current task visible without scrolling.
+- **Follow what pi is doing (opt-in)** — an optional one-line progress update keeps the current task visible without scrolling. It makes extra model calls, so it is hidden by default; enable it with `/bar show progress`.
 - **Keep extension statuses visible** — statuses other extensions set still appear in the footer.
 
 pi-bar is intentionally tiny: one small extension and no broad behavior changes. It replaces pi's built-in footer with a compact model / thinking / context / progress / extension-status line.
@@ -47,7 +47,7 @@ The footer adapts to terminal width without extra configuration:
 - On very narrow terminals, progress and CWD yield to core information. If even the core cannot fit, the model name is truncated first. At extreme widths, not every value or overflow count can remain visible.
 - Widening the terminal restores the full display. Thinking and context retain their semantic colors throughout.
 
-Existing visibility settings still apply. CWD, usage metrics, and the provider prefix are opt-in; the default footer is unchanged.
+Existing visibility settings still apply. CWD, usage metrics, the provider prefix, and the progress update (which makes extra model calls) are opt-in.
 
 ## Customization
 
@@ -82,7 +82,7 @@ For quick changes, Tab offers action-oriented commands with short explanations:
 /bar badges hide mcp
 ```
 
-Footer item names are `model`, `thinking`, `context`, `cache_hit_ratio`, `cost`, `tokens`, `cwd`, `progress`, and `extensions`. Use `/bar show all` or `/bar hide all` to change all footer items at once. `cwd`, `cache_hit_ratio`, `cost`, and `tokens` are off by default. Enabled items can still be invisible while waiting for data or when terminal space is tight.
+Footer item names are `model`, `thinking`, `context`, `cache_hit_ratio`, `cost`, `tokens`, `cwd`, `progress`, and `extensions`. Use `/bar show all` or `/bar hide all` to change all footer items at once. `cwd`, `progress`, `cache_hit_ratio`, `cost`, and `tokens` are off by default. Enabled items can still be invisible while waiting for data or when terminal space is tight.
 
 Tab completes item names, badge keys, and configured progress-model IDs while preserving preceding arguments, including comma-separated lists such as `/bar show model,ca`.
 
@@ -91,7 +91,7 @@ Tab completes item names, badge keys, and configured progress-model IDs while pr
 You can also set startup defaults with environment variables before launching pi:
 
 ```bash
-PI_BAR_SHOW=model,thinking,context,progress,extensions pi
+PI_BAR_SHOW=model,thinking,context,extensions pi
 PI_BAR_SHOW=model,context pi
 ```
 

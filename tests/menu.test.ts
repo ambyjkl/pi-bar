@@ -141,7 +141,7 @@ test("settings keeps related controls together and large badge lists out of the 
 	const modelIndex = lines.findIndex((line) => /\bModel\s+shown$/.test(line));
 	assert.ok(modelIndex >= 0);
 	assert.match(lines[modelIndex + 1], /Show provider\s+hidden/);
-	const progressIndex = lines.findIndex((line) => /Progress update\s+shown/.test(line));
+	const progressIndex = lines.findIndex((line) => /Progress update\s+hidden/.test(line));
 	assert.match(lines[progressIndex + 1], /Progress model\s+auto/);
 	assert.match(lines[progressIndex + 2], /Extension badges\s+shown/);
 	assert.match(lines[progressIndex + 3], /Choose badges\s+120\/120 enabled/);

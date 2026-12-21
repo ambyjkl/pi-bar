@@ -117,11 +117,11 @@ const MAX_SAFE_PROGRESS_CHARS = 240;
 const CONFIG_PATH =
 	process.env.PI_BAR_CONFIG ?? join(homedir(), ".pi", "agent", "pi-bar.json");
 
+// Progress is opt-in: it makes extra model calls, so it is not shown by default.
 const DEFAULT_SEGMENTS: SegmentName[] = [
 	"model",
 	"thinking",
 	"context",
-	"progress",
 	"extensions",
 ];
 const ALL_SEGMENTS: readonly SegmentName[] = [
